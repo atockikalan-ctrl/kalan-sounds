@@ -58,36 +58,62 @@
     if(!state.audio){const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){toast("Web Audio is not supported in this browser.");return false;}state.audio=new Ctx();state.masterNode=state.audio.createGain();state.masterNode.gain.value=state.master;state.masterNode.connect(state.audio.destination);}
     if(state.audio.state==="suspended")state.audio.resume();return true;
   }
-  function tone(frequency,when,duration,type,volume){
-    if(!ensureAudio())return;
-    const ctx=state.audio,gain=ctx.createGain(),osc=ctx.createOscillator();osc.type=type;osc.frequency.setValueAtTime(frequency,when);
-    gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume),when+.015);gain.gain.exponentialRampToValueAtTime(.0001,when+duration);
-    osc.connect(gain);gain.connect(state.masterNode);osc.start(when);osc.stop(when+duration+.03);
+  function envelopeGain(ctx,when,duration,peak,attack=.01,decay=null){
+    const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,when);
+    gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),when+attack);
+    if(decay){gain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak*.55),when+Math.min(duration*.55,decay));}
+    gain.gain.exponentialRampToValueAtTime(.0001,when+duration);gain.connect(state.masterNode);return gain;
+  }
+  function oscillator(ctx,frequency,when,duration,wave,peak,detune=0,filterType=null,cutoff=12000){
+    const osc=ctx.createOscillator(),gain=envelopeGain(ctx,when,duration,peak);osc.type=wave;osc.frequency.setValueAtTime(frequency,when);osc.detune.setValueAtTime(detune,when);
+    if(filterType){const filter=ctx.createBiquadFilter();filter.type=filterType;filter.frequency.value=cutoff;osc.connect(filter);filter.connect(gain);}else osc.connect(gain);
+    osc.start(when);osc.stop(when+duration+.04);return osc;
+  }
+  function noiseBurst(when,duration,peak,filterType,cutoff){
+    const ctx=state.audio,buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*duration),ctx.sampleRate),data=buffer.getChannelData(0);
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+    const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=envelopeGain(ctx,when,duration,peak,.002);
+    source.buffer=buffer;filter.type=filterType;filter.frequency.value=cutoff;source.connect(filter);filter.connect(gain);source.start(when);source.stop(when+duration+.02);
   }
   function drum(row,when){
-    const ctx=state.audio,gain=ctx.createGain(),osc=ctx.createOscillator();
-    if(row===0){osc.type="sine";osc.frequency.setValueAtTime(130,when);osc.frequency.exponentialRampToValueAtTime(42,when+.13);gain.gain.setValueAtTime(.55,when);gain.gain.exponentialRampToValueAtTime(.001,when+.18);osc.connect(gain);gain.connect(state.masterNode);osc.start(when);osc.stop(when+.2);}
-    else {const buffer=ctx.createBuffer(1,ctx.sampleRate*.16,ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;const noise=ctx.createBufferSource();noise.buffer=buffer;const filter=ctx.createBiquadFilter();filter.type=row===2||row===3?"highpass":"lowpass";filter.frequency.value=row===2||row===3?8500:1800;gain.gain.setValueAtTime(row===2||row===3?.23:.32,when);gain.gain.exponentialRampToValueAtTime(.001,when+.13);noise.connect(filter);filter.connect(gain);gain.connect(state.masterNode);noise.start(when);noise.stop(when+.16);}
+    const ctx=state.audio;
+    if(row===0){const osc=ctx.createOscillator(),gain=envelopeGain(ctx,when,.22,.62,.004);osc.type="sine";osc.frequency.setValueAtTime(155,when);osc.frequency.exponentialRampToValueAtTime(43,when+.16);osc.connect(gain);osc.start(when);osc.stop(when+.24);}
+    else if(row===1){noiseBurst(when,.19,.34,"bandpass",1900);}
+    else if(row===2){noiseBurst(when,.055,.19,"highpass",8500);}
+    else if(row===3){noiseBurst(when,.22,.16,"highpass",7200);}
+    else if(row===4){noiseBurst(when,.13,.28,"bandpass",2600);}
+    else if(row===5||row===6){const osc=ctx.createOscillator(),gain=envelopeGain(ctx,when,.16,.28,.003);osc.type="sine";osc.frequency.setValueAtTime(row===5?105:185,when);osc.frequency.exponentialRampToValueAtTime(65,when+.12);osc.connect(gain);osc.start(when);osc.stop(when+.18);}
+    else{noiseBurst(when,.09,.2,"bandpass",4200);}
   }
-  function playNote(t,row,when,stepDuration){
-    if(t.type==="drums"){const found=t.steps.find(n=>n.row===row&&n.step===state.playhead%16);if(found)drum(row,when);return;}
-    const note=midiNotes[row]||60,frequency=440*Math.pow(2,(note-69)/12);
-    const shape=t.type==="brass"?"sawtooth":t.type==="guitar"||t.type==="pluck"?"triangle":t.type==="bass"?"triangle":t.type==="strings"?"sawtooth":t.type==="wind"?"sine":"triangle";
-    const vol=t.type==="brass"?.12:t.type==="strings"?.1:t.type==="bass"?.2:.14;
-    tone(frequency,when,stepDuration*.83,shape,vol);
+  function instrumentVoice(t,midi,when,duration){
+    const ctx=state.audio,frequency=440*Math.pow(2,(midi-69)/12),d=Math.max(.12,duration);
+    if(t.type==="keys"){
+      oscillator(ctx,frequency,when,d,"sine",.24);oscillator(ctx,frequency*2.01,when,d*.62,"sine",.075);oscillator(ctx,frequency*3.9,when,d*.28,"sine",.025);
+    }else if(t.type==="brass"&&t.id==="trumpet"){
+      oscillator(ctx,frequency,when,d,"sawtooth",.14,0,"lowpass",2600);oscillator(ctx,frequency*2,when,d,"square",.035,4,"lowpass",3300);
+    }else if(t.id==="sax"){
+      oscillator(ctx,frequency,when,d,"sawtooth",.13,0,"lowpass",1450);oscillator(ctx,frequency*1.5,when,d,"square",.035,8,"lowpass",2100);
+    }else if(t.type==="guitar"){
+      oscillator(ctx,frequency,when,d*.72,"triangle",.19,0,"lowpass",4200);oscillator(ctx,frequency*2.01,when,d*.38,"sine",.045);
+    }else if(t.type==="pluck"){
+      oscillator(ctx,frequency,when,d*.58,"triangle",.2,0,"lowpass",3000);oscillator(ctx,frequency*2.76,when,d*.22,"sine",.035);
+    }else if(t.type==="bass"){
+      oscillator(ctx,frequency,when,d,"triangle",.24,0,"lowpass",650);oscillator(ctx,frequency*.5,when,d,"sine",.09);
+    }else if(t.type==="strings"){
+      const voice=oscillator(ctx,frequency,when,d,"sawtooth",.105,0,"lowpass",3200);
+      const lfo=ctx.createOscillator(),depth=ctx.createGain();lfo.frequency.value=5.2;depth.gain.value=7;lfo.connect(depth);depth.connect(voice.detune);lfo.start(when);lfo.stop(when+d+.03);
+      oscillator(ctx,frequency*2,when,d,"sawtooth",.025,3,"lowpass",3800);
+    }else if(t.type==="wind"){
+      oscillator(ctx,frequency,when,d,"sine",.16);oscillator(ctx,frequency*2,when,d,"sine",.018);
+    }else{oscillator(ctx,frequency,when,d,"triangle",.13);}
   }
   function scheduleStep(globalStep,when){
     state.tracks.forEach(t=>{
       if(t.muted)return;
-      const clip=t.clips.find(c=>globalStep>=c.start*4&&globalStep<c.start*4+16);
-      if(!clip)return;
+      const clip=t.clips.find(c=>globalStep>=c.start*4&&globalStep<c.start*4+16);if(!clip)return;
       const patternStep=globalStep-clip.start*4;
       if(t.type==="drums"){t.steps.filter(n=>n.step===patternStep).forEach(n=>drum(n.row,when));return;}
-      t.notes.filter(n=>n.step===patternStep).forEach(n=>{
-        const midi=midiNotes[n.row]||60,freq=440*Math.pow(2,(midi-69)/12);
-        const type=t.type==="brass"?"sawtooth":t.type==="guitar"||t.type==="pluck"||t.type==="bass"?"triangle":t.type==="strings"?"sawtooth":"sine";
-        tone(freq,when,.42,type,t.type==="brass"?.1:t.type==="bass"?.17:.12);
-      });
+      t.notes.filter(n=>n.step===patternStep).forEach(n=>instrumentVoice(t,midiNotes[n.row]||60,when,.42));
     });
   }
   function stopPlayback(){state.playing=false;clearInterval(state.playTimer);state.playTimer=null;if(state.audio){state.audio.close();state.audio=null;state.masterNode=null;}$("playButton").textContent="▶";$("playState").textContent="READY";$("timeDisplay").textContent="00:00";}
