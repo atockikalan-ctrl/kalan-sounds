@@ -31,7 +31,7 @@
     $("arrangementTracks").innerHTML=state.tracks.map(t=>{
       const clips=Array.from({length:16},(_,i)=>`<button class="timeline-cell" data-add-clip="${t.id}" data-at="${i}" aria-label="Add ${escapeHtml(t.name)} pattern at bar ${i+1}"></button>`).join("");
       const clip=t.clips.map(c=>`<button class="clip" data-edit-clip="${t.id}" data-clip="${c.id}" style="--clip-color:${t.color};left:calc(${c.start}/16 * 100% + 3px);width:calc(${Math.min(4,16-c.start)}/16 * 100% - 6px)" title="Double-click to edit pattern">${t.icon} ${escapeHtml(t.name)} · Pattern</button>`).join("");
-      return `<div class="track-row"><div class="track-meta" data-select-track="${t.id}"><span class="instrument-icon">${t.icon}</span><div><strong>${escapeHtml(t.name)}</strong><small>${t.muted?"Muted":"Pattern track"}</small></div></div><div class="track-timeline">${clips}${clips?"":""}</div></div>`;
+      return `<div class="track-row"><div class="track-meta" data-select-track="${t.id}"><span class="instrument-icon">${t.icon}</span><div><strong>${escapeHtml(t.name)}</strong><small>${t.muted?"Muted":"Pattern track"}</small></div></div><div class="track-timeline">${clip}</div></div>`;
     }).join("");
     document.querySelectorAll(".track-row").forEach((row,i)=>{row.querySelector(".track-timeline").insertAdjacentHTML("afterbegin",Array.from({length:16},(_,j)=>`<button class="timeline-cell" data-add-clip="${state.tracks[i].id}" data-at="${j}" aria-label="Add pattern at bar ${j+1}"></button>`).join(""));});
     $("songLength").textContent="16 bars";
