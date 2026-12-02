@@ -76,11 +76,14 @@
     const vol=t.type==="brass"?.12:t.type==="strings"?.1:t.type==="bass"?.2:.14;
     tone(frequency,when,stepDuration*.83,shape,vol);
   }
-  function scheduleStep(step,when){
+  function scheduleStep(globalStep,when){
     state.tracks.forEach(t=>{
       if(t.muted)return;
-      if(t.type==="drums"){t.steps.filter(n=>n.step===step).forEach(n=>drum(n.row,when));return;}
-      t.notes.filter(n=>n.step===step).forEach(n=>{
+      const clip=t.clips.find(c=>globalStep>=c.start*4&&globalStep<c.start*4+16);
+      if(!clip)return;
+      const patternStep=globalStep-clip.start*4;
+      if(t.type==="drums"){t.steps.filter(n=>n.step===patternStep).forEach(n=>drum(n.row,when));return;}
+      t.notes.filter(n=>n.step===patternStep).forEach(n=>{
         const midi=midiNotes[n.row]||60,freq=440*Math.pow(2,(midi-69)/12);
         const type=t.type==="brass"?"sawtooth":t.type==="guitar"||t.type==="pluck"||t.type==="bass"?"triangle":t.type==="strings"?"sawtooth":"sine";
         tone(freq,when,.42,type,t.type==="brass"?.1:t.type==="bass"?.17:.12);
@@ -91,7 +94,7 @@
   function startPlayback(){
     if(state.playing){stopPlayback();return;}if(!ensureAudio())return;
     state.playing=true;state.playhead=0;state.startedAt=Date.now();$("playButton").textContent="Ⅱ";$("playState").textContent="PLAYING";
-    const tick=()=>{if(!state.playing)return;const stepMs=60000/state.tempo;const elapsed=Date.now()-state.startedAt;const step=Math.floor(elapsed/stepMs);if(step!==state.playhead){state.playhead=step;if(step>=64){if(state.loop){state.startedAt=Date.now();state.playhead=0;}else{stopPlayback();return;}}scheduleStep(state.playhead%16,state.audio.currentTime+.015);}const seconds=Math.floor(elapsed/1000);$("timeDisplay").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
+    const tick=()=>{if(!state.playing)return;const stepMs=60000/state.tempo;const elapsed=Date.now()-state.startedAt;const step=Math.floor(elapsed/stepMs);if(step!==state.playhead){state.playhead=step;if(step>=64){if(state.loop){state.startedAt=Date.now();state.playhead=0;}else{stopPlayback();return;}}scheduleStep(state.playhead%64,state.audio.currentTime+.015);}const seconds=Math.floor(elapsed/1000);$("timeDisplay").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
     scheduleStep(0,state.audio.currentTime+.02);state.playTimer=setInterval(tick,20);
   }
   function toggleNote(row,step){const t=track();const i=t.notes.findIndex(n=>n.row===row&&n.step===step);if(i>=0)t.notes.splice(i,1);else t.notes.push({row,step});renderEditor();}
