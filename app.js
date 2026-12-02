@@ -66,7 +66,7 @@
   }
   function oscillator(ctx,frequency,when,duration,wave,peak,detune=0,filterType=null,cutoff=12000){
     const osc=ctx.createOscillator(),gain=envelopeGain(ctx,when,duration,peak);osc.type=wave;osc.frequency.setValueAtTime(frequency,when);osc.detune.setValueAtTime(detune,when);
-    if(filterType){const filter=ctx.createBiquadFilter();filter.type=filterType;filter.frequency.value=cutoff;osc.connect(filter);filter.connect(gain);}else osc.connect(gain);
+    if(filterType){const filter=ctx.createBiquadFilter();filter.type=filterType;filter.frequency.setValueAtTime(cutoff,when);osc.connect(filter);filter.connect(gain);}else osc.connect(gain);
     osc.start(when);osc.stop(when+duration+.04);return osc;
   }
   function noiseBurst(when,duration,peak,filterType,cutoff){
@@ -123,8 +123,15 @@
     const tick=()=>{if(!state.playing)return;const stepMs=60000/state.tempo/4;const elapsed=Date.now()-state.startedAt;const step=Math.floor(elapsed/stepMs);if(step!==state.playhead){state.playhead=step;if(step>=64){if(state.loop){state.startedAt=Date.now();state.playhead=0;}else{stopPlayback();return;}}scheduleStep(state.playhead%64,state.audio.currentTime+.015);}const seconds=Math.floor(elapsed/1000);$("timeDisplay").textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");};
     scheduleStep(0,state.audio.currentTime+.02);state.playTimer=setInterval(tick,20);
   }
-  function toggleNote(row,step){const t=track();const i=t.notes.findIndex(n=>n.row===row&&n.step===step);if(i>=0)t.notes.splice(i,1);else t.notes.push({row,step});renderEditor();}
-  function toggleStep(row,step){const t=track();const i=t.steps.findIndex(n=>n.row===row&&n.step===step);if(i>=0)t.steps.splice(i,1);else t.steps.push({row,step});renderEditor();}
+  function previewCell(t,row){
+    if(t.muted)return;
+    if(!ensureAudio())return;
+    const when=state.audio.currentTime+.015;
+    if(t.type==="drums")drum(row,when);
+    else instrumentVoice(t,midiNotes[row]||60,when,.48);
+  }
+  function toggleNote(row,step){const t=track();const i=t.notes.findIndex(n=>n.row===row&&n.step===step);if(i>=0)t.notes.splice(i,1);else{t.notes.push({row,step});previewCell(t,row);}renderEditor();}
+  function toggleStep(row,step){const t=track();const i=t.steps.findIndex(n=>n.row===row&&n.step===step);if(i>=0)t.steps.splice(i,1);else{t.steps.push({row,step});previewCell(t,row);}renderEditor();}
   function saveProject(){const data={version:1,project:state.project,tempo:state.tempo,mode:state.mode,tracks:state.tracks};const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=(state.project.toLowerCase().replace(/[^a-z0-9]+/g,"-")||"kalan-sounds-project")+".json";a.click();URL.revokeObjectURL(url);toast("Project file downloaded.");}
   function loadProject(data){if(!data||!Array.isArray(data.tracks))throw new Error("Invalid project");state.project=data.project||"Untitled project";state.tempo=data.tempo||110;state.mode=data.mode||"notes";state.tracks=data.tracks;state.selected=state.tracks[0]?.id||"piano";$("tempo").value=state.tempo;$("projectTitle").textContent=state.project;renderInstrumentList();renderArrangement();renderEditor();}
   function exportWav(){toast("WAV export is coming in a future version. Save your editable project for now.");}
