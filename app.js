@@ -124,7 +124,11 @@
     if(!window.Soundfont) return Promise.resolve(null);
     const notes=[...new Set(midiNotes)];
     state.sampleLoads[t.id]=window.Soundfont.instrument(state.audio,soundfontNames[t.id],{
-      soundfont:"FluidR3_GM",format:"mp3",destination:state.masterNode,notes
+      soundfont:"FluidR3_GM",
+      format:"mp3",
+      destination:state.masterNode,
+      notes,
+      nameToUrl:(name,soundfont,format)=>`https://gleitz.github.io/midi-js-soundfonts/${soundfont}/${name}-${format}.js`
     }).then(player=>{
       state.samplePlayers[t.id]=player;
       delete state.sampleLoads[t.id];
