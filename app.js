@@ -16,7 +16,7 @@
   const state = {
     tracks: instruments.slice(0,6).map((instrument) => ({...instrument,muted:false,notes:[],steps:[],clips:[]})),
     selected:"piano",mode:"notes",playing:false,loop:true,tempo:110,master:.75,project:"Untitled project",
-    audio:null,masterNode:null,playTimer:null,startedAt:0,playhead:0,toastTimer:null
+    audio:null,masterNode:null,samplePlayers:{},sampleLoads:{},playTimer:null,startedAt:0,playhead:0,toastTimer:null
   };
   const track = (id=state.selected) => state.tracks.find(t=>t.id===id);
   const toast = (message) => { $("toast").textContent=message; $("toast").classList.add("show"); clearTimeout(state.toastTimer); state.toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2200); };
@@ -85,7 +85,7 @@
     else if(row===5||row===6){const osc=ctx.createOscillator(),gain=envelopeGain(ctx,when,.16,.28,.003);osc.type="sine";osc.frequency.setValueAtTime(row===5?105:185,when);osc.frequency.exponentialRampToValueAtTime(65,when+.12);osc.connect(gain);osc.start(when);osc.stop(when+.18);}
     else{noiseBurst(when,.09,.2,"bandpass",4200);}
   }
-  function instrumentVoice(t,midi,when,duration){
+  function synthInstrumentVoice(t,midi,when,duration){
     const ctx=state.audio,frequency=440*Math.pow(2,(midi-69)/12),d=Math.max(.12,duration);
     if(t.type==="keys"){
       oscillator(ctx,frequency,when,d,"sine",.24);oscillator(ctx,frequency*2.01,when,d*.62,"sine",.075);oscillator(ctx,frequency*3.9,when,d*.28,"sine",.025);
@@ -107,6 +107,46 @@
       oscillator(ctx,frequency,when,d,"sine",.16);oscillator(ctx,frequency*2,when,d,"sine",.018);
     }else{oscillator(ctx,frequency,when,d,"triangle",.13);}
   }
+  const soundfontNames = {
+    piano:"acoustic_grand_piano",
+    trumpet:"trumpet",
+    guitar:"electric_guitar_clean",
+    acoustic:"acoustic_guitar_steel",
+    bass:"electric_bass_finger",
+    violin:"violin",
+    flute:"flute",
+    sax:"alto_sax"
+  };
+  function loadSampleInstrument(t){
+    if(t.type==="drums" || !soundfontNames[t.id]) return Promise.resolve(null);
+    if(state.samplePlayers[t.id]) return Promise.resolve(state.samplePlayers[t.id]);
+    if(state.sampleLoads[t.id]) return state.sampleLoads[t.id];
+    if(!window.Soundfont) return Promise.resolve(null);
+    const notes=[...new Set(midiNotes)];
+    state.sampleLoads[t.id]=window.Soundfont.instrument(state.audio,soundfontNames[t.id],{
+      soundfont:"FluidR3_GM",format:"mp3",destination:state.masterNode,notes
+    }).then(player=>{
+      state.samplePlayers[t.id]=player;
+      delete state.sampleLoads[t.id];
+      return player;
+    }).catch(error=>{
+      console.warn("KALAN-SOUNDS sample load failed for "+t.id,error);
+      delete state.sampleLoads[t.id];
+      return null;
+    });
+    return state.sampleLoads[t.id];
+  }
+  function instrumentVoice(t,midi,when,duration){
+    if(t.type==="drums"){return;}
+    const ctx=state.audio;
+    loadSampleInstrument(t).then(player=>{
+      if(player && state.audio===ctx && state.masterNode){
+        player.play(midi,Math.max(when,ctx.currentTime),{duration:Math.max(.12,duration),gain:.9});
+      }else if(state.audio===ctx && state.masterNode){
+        synthInstrumentVoice(t,midi,Math.max(when,ctx.currentTime),duration);
+      }
+    });
+  }
   function scheduleStep(globalStep,when){
     state.tracks.forEach(t=>{
       if(t.muted)return;
@@ -116,7 +156,7 @@
       t.notes.filter(n=>n.step===patternStep).forEach(n=>instrumentVoice(t,midiNotes[n.row]||60,when,(60/state.tempo/4)*.92));
     });
   }
-  function stopPlayback(){state.playing=false;clearInterval(state.playTimer);state.playTimer=null;if(state.audio){state.audio.close();state.audio=null;state.masterNode=null;}$("playButton").textContent="▶";$("playState").textContent="READY";$("timeDisplay").textContent="00:00";}
+  function stopPlayback(){state.playing=false;clearInterval(state.playTimer);state.playTimer=null;if(state.audio){state.audio.close();state.audio=null;state.masterNode=null;state.samplePlayers={};state.sampleLoads={};}$("playButton").textContent="▶";$("playState").textContent="READY";$("timeDisplay").textContent="00:00";}
   function startPlayback(){
     if(state.playing){stopPlayback();return;}if(!ensureAudio())return;
     state.playing=true;state.playhead=0;state.startedAt=Date.now();$("playButton").textContent="Ⅱ";$("playState").textContent="PLAYING";
