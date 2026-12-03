@@ -148,22 +148,18 @@
   }
   function instrumentVoice(t,midi,when,duration){
     if(t.type==="drums") return;
+    // Keep every note on the reliable Web Audio synth path for now.
+    // The sample-player path was silently swallowing notes after its first load.
+    // Do not switch engines mid-session until sample playback is verified.
     const ctx=state.audio;
-    const safeWhen=Math.max(when,ctx.currentTime);
-    const player=state.samplePlayers[t.id];
-    if(player){
-      try{
-        player.play(midi,safeWhen,{duration:Math.max(.12,duration),gain:.9});
-        return;
-      }catch(error){
-        console.warn("KALAN-SOUNDS sample playback failed for "+t.id,error);
-      }
+    if(!ctx || ctx.state==="closed" || !state.masterNode) return;
+    const safeWhen=Math.max(when,ctx.currentTime+.002);
+    try{
+      synthInstrumentVoice(t,midi,safeWhen,duration);
+    }catch(error){
+      console.error("KALAN-SOUNDS could not play "+t.id+" note",error);
+      toast("Audio error on "+t.name+". Try pressing Play again.");
     }
-    // Always make a sound immediately. Sample downloads must never silence a note
-    // or delay it until after its scheduled beat.
-    synthInstrumentVoice(t,midi,safeWhen,duration);
-    // Load samples in the background; later notes use them once ready.
-    loadSampleInstrument(t);
   }
   function scheduleStep(globalStep,when){
     state.tracks.forEach(t=>{
