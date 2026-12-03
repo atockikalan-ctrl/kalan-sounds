@@ -121,35 +121,49 @@
     if(t.type==="drums" || !soundfontNames[t.id]) return Promise.resolve(null);
     if(state.samplePlayers[t.id]) return Promise.resolve(state.samplePlayers[t.id]);
     if(state.sampleLoads[t.id]) return state.sampleLoads[t.id];
-    if(!window.Soundfont) return Promise.resolve(null);
+    if(!window.Soundfont || !state.audio || !state.masterNode) return Promise.resolve(null);
     const notes=[...new Set(midiNotes)];
-    state.sampleLoads[t.id]=window.Soundfont.instrument(state.audio,soundfontNames[t.id],{
-      soundfont:"FluidR3_GM",
-      format:"mp3",
-      destination:state.masterNode,
-      notes,
-      nameToUrl:(name,soundfont,format)=>`https://gleitz.github.io/midi-js-soundfonts/${soundfont}/${name}-${format}.js`
-    }).then(player=>{
-      state.samplePlayers[t.id]=player;
+    try{
+      state.sampleLoads[t.id]=window.Soundfont.instrument(state.audio,soundfontNames[t.id],{
+        soundfont:"FluidR3_GM",
+        format:"mp3",
+        destination:state.masterNode,
+        notes,
+        nameToUrl:(name,soundfont,format)=>`https://gleitz.github.io/midi-js-soundfonts/${soundfont}/${name}-${format}.js`
+      }).then(player=>{
+        state.samplePlayers[t.id]=player;
+        delete state.sampleLoads[t.id];
+        return player;
+      }).catch(error=>{
+        console.warn("KALAN-SOUNDS sample load failed for "+t.id,error);
+        delete state.sampleLoads[t.id];
+        return null;
+      });
+      return state.sampleLoads[t.id];
+    }catch(error){
+      console.warn("KALAN-SOUNDS could not start sample load for "+t.id,error);
       delete state.sampleLoads[t.id];
-      return player;
-    }).catch(error=>{
-      console.warn("KALAN-SOUNDS sample load failed for "+t.id,error);
-      delete state.sampleLoads[t.id];
-      return null;
-    });
-    return state.sampleLoads[t.id];
+      return Promise.resolve(null);
+    }
   }
   function instrumentVoice(t,midi,when,duration){
-    if(t.type==="drums"){return;}
+    if(t.type==="drums") return;
     const ctx=state.audio;
-    loadSampleInstrument(t).then(player=>{
-      if(player && state.audio===ctx && state.masterNode){
-        player.play(midi,Math.max(when,ctx.currentTime),{duration:Math.max(.12,duration),gain:.9});
-      }else if(state.audio===ctx && state.masterNode){
-        synthInstrumentVoice(t,midi,Math.max(when,ctx.currentTime),duration);
+    const safeWhen=Math.max(when,ctx.currentTime);
+    const player=state.samplePlayers[t.id];
+    if(player){
+      try{
+        player.play(midi,safeWhen,{duration:Math.max(.12,duration),gain:.9});
+        return;
+      }catch(error){
+        console.warn("KALAN-SOUNDS sample playback failed for "+t.id,error);
       }
-    });
+    }
+    // Always make a sound immediately. Sample downloads must never silence a note
+    // or delay it until after its scheduled beat.
+    synthInstrumentVoice(t,midi,safeWhen,duration);
+    // Load samples in the background; later notes use them once ready.
+    loadSampleInstrument(t);
   }
   function scheduleStep(globalStep,when){
     state.tracks.forEach(t=>{
