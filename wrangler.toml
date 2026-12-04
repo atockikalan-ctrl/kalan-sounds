@@ -1,0 +1,12 @@
+name = "kalan-media-api"
+main = "worker/src/index.js"
+compatibility_date = "2026-12-03"
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "kalan-media"
+[[d1_databases]]
+binding = "DB"
+database_name = "kalan-media"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+[vars]
+R2_BUCKET = "kalan-media"

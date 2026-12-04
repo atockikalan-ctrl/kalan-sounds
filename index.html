@@ -1,74 +1,8 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#11131b">
-  <title>KALAN-SOUNDS — Music Studio</title>
-  <link rel="stylesheet" href="styles.css">
-</head>
-<body>
-  <div class="app-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="KALAN-SOUNDS home"><span class="brand-mark">K</span><span>KALAN<span class="brand-dash">-</span>SOUNDS</span></a>
-      <div class="project-name"><span class="status-dot"></span><span id="projectTitle">Untitled project</span><button class="icon-button tiny" id="renameProject" title="Rename project" aria-label="Rename project">✎</button></div>
-      <div class="top-actions"><button class="button ghost" id="saveProject">Save project</button><button class="button accent" id="exportProject">Export WAV</button></div>
-    </header>
-
-    <main class="workspace">
-      <aside class="sidebar">
-        <div class="sidebar-heading"><span>INSTRUMENTS</span><button class="icon-button tiny" id="addTrack" title="Add instrument">＋</button></div>
-        <div class="instrument-list" id="instrumentList"></div>
-        <div class="sidebar-bottom">
-          <div class="sidebar-heading"><span>STUDIO</span></div>
-          <button class="nav-item active" data-view="arrangement"><span>▦</span> Arrangement</button>
-          <button class="nav-item" data-view="editor"><span>▤</span> Instrument editor</button>
-          <div class="sidebar-note">Each instrument has its own pattern. Arrange them together to build your song.</div>
-        </div>
-      </aside>
-
-      <section class="main-panel">
-        <div class="transport">
-          <div class="transport-left">
-            <button class="transport-button" id="stopButton" title="Stop">■</button>
-            <button class="play-button" id="playButton" title="Play">▶</button>
-            <button class="transport-button" id="loopButton" title="Toggle loop">↻</button>
-            <span class="transport-divider"></span>
-            <label class="tempo-control">BPM <input id="tempo" type="number" min="50" max="220" value="110"></label>
-            <label class="meter-control">MASTER <input id="masterVolume" type="range" min="0" max="100" value="75"></label>
-          </div>
-          <div class="transport-right"><span class="play-state" id="playState">READY</span><span class="time-display" id="timeDisplay">00:00</span></div>
-        </div>
-
-        <div class="view-tabs"><button class="view-tab active" data-view="arrangement">Arrangement</button><button class="view-tab" data-view="editor">Pattern editor</button></div>
-
-        <section class="view active" id="arrangementView">
-          <div class="section-heading"><div><p class="eyebrow">YOUR COMPOSITION</p><h1>Arrangement</h1><p class="subheading">Layer instrument patterns into one song.</p></div><button class="button accent" id="addPattern">＋ Add pattern</button></div>
-          <div class="arrangement-card">
-            <div class="timeline-ruler"><div class="track-label-head">TRACKS</div><div class="ruler" id="ruler"></div></div>
-            <div id="arrangementTracks"></div>
-          </div>
-          <div class="hint-row"><span class="hint-icon">ⓘ</span> Click an instrument row to select it. Click an empty timeline block to add its pattern. Double-click a clip to open its editor.</div>
-          <div class="bottom-tools"><div><span class="eyebrow">SONG LENGTH</span><strong id="songLength">4 bars</strong></div><div><span class="eyebrow">ACTIVE TRACKS</span><strong id="activeTrackCount">4</strong></div><div><span class="eyebrow">PATTERNS</span><strong id="patternCount">4</strong></div></div>
-        </section>
-
-        <section class="view" id="editorView">
-          <div class="section-heading editor-heading"><div><p class="eyebrow">PATTERN WORKSPACE</p><h1 id="editorTitle">Piano</h1><p class="subheading" id="editorSubtitle">Create a melody. It will play alongside your other instruments.</p></div><div class="editor-actions"><label class="mode-select">EDITOR <select id="editorMode"><option value="notes">Notes / Piano roll</option><option value="blocks">Blocks / Step sequencer</option></select></label><button class="button ghost" id="clearPattern">Clear pattern</button></div></div>
-          <div class="editor-card">
-            <div class="editor-toolbar"><div class="instrument-chip" id="selectedInstrumentChip">🎹 Piano</div><div class="grid-legend"><span><i class="legend-note"></i> Note</span><span>1 pattern · 4 bars</span></div><button class="button small accent" id="previewPattern">▶ Preview pattern</button></div>
-            <div class="piano-roll-wrap" id="pianoRollWrap">
-              <div class="pitch-labels" id="pitchLabels"></div><div class="note-grid" id="noteGrid"></div>
-            </div>
-            <div class="step-editor hidden" id="stepEditor"><div class="step-labels" id="stepLabels"></div><div class="step-grid" id="stepGrid"></div></div>
-            <div class="grid-footer"><span>LOW PITCH</span><span>16 STEPS · 4 BARS</span><span>HIGH PITCH</span></div>
-          </div>
-          <div class="hint-row"><span class="hint-icon">✦</span> Click a cell to add or remove a note. Switch editor modes in the top-right. Your patterns stay saved when you change instruments.</div>
-        </section>
-      </section>
-    </main>
-    <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  </div>
-  <script src="https://cdn.jsdelivr.net/npm/soundfont-player@0.12.0/dist/soundfont-player.min.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17141a"><title>KALAN MEDIA</title><link rel="stylesheet" href="styles.css"></head>
+<body><header class="top"><a class="brand" href="#"><span class="mark">K</span><span>KALAN <b>MEDIA</b></span></a><div class="topright"><span id="apiStatus" class="status">CONNECTING</span><button id="uploadOpen" class="btn primary">＋ Upload media</button></div></header>
+<main><section class="hero"><div><p class="eyebrow">YOUR MEDIA. YOUR SPACE.</p><h1>Everything you<br><em>want to watch.</em></h1><p class="muted">A home for music, videos and the things worth keeping.</p></div><div class="storage"><span>LIBRARY STORAGE</span><strong id="storageText">Checking…</strong><div class="bar"><i id="storageBar"></i></div><small>10 GB starter allowance</small></div></section>
+<nav class="tabs"><button class="tab active" data-filter="all">All media</button><button class="tab" data-filter="video">Videos</button><button class="tab" data-filter="audio">Music</button></nav><section class="toolbar"><input id="search" type="search" placeholder="Search your library…"><select id="sort"><option value="newest">Recently added</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option><option value="size">Largest first</option></select><button id="refresh" class="btn">↻ Refresh</button></section>
+<section id="notice" class="notice">Connect the KALAN MEDIA API to load your library.</section><section id="library" class="library"><div class="empty"><div class="emptyicon">♫</div><h2>Your library is waiting</h2><p>Upload your first audio or video file to get started.</p><button class="btn primary" id="emptyUpload">Upload your first file</button></div></section></main><footer>KALAN MEDIA <span>Independent from KALANGAMER</span></footer>
+<dialog id="uploadDialog"><form id="uploadForm"><div class="dialoghead"><div><p class="eyebrow">ADD TO YOUR LIBRARY</p><h2>Upload media</h2></div><button type="button" class="close" id="uploadClose">×</button></div><label class="drop"><input id="fileInput" type="file" accept="audio/*,video/*,.mkv,.webm,.ogg,.flac,.wav,.m4a"><span class="uploadicon">↑</span><strong>Choose a file</strong><small>Audio or video · Up to 5 GB per file</small><span id="fileName" class="filename">No file selected</span></label><label class="field">Title<input id="title" maxlength="120" placeholder="Give it a name"></label><label class="field">Description<textarea id="description" maxlength="500" placeholder="Optional description"></textarea></label><label class="field">Visibility<select id="visibility"><option value="public">Public — everyone can view</option><option value="unlisted">Unlisted — link only</option><option value="private">Private — owner only</option></select></label><div class="progress"><i id="uploadProgress"></i></div><p id="uploadMessage" class="muted smalltext">Uploads go directly to object storage.</p><button class="btn primary wide" id="uploadSubmit" type="submit">Upload to KALAN MEDIA</button></form></dialog>
+<dialog id="playerDialog"><div class="playerhead"><div><p class="eyebrow" id="playerKind">NOW PLAYING</p><h2 id="playerTitle">Media</h2></div><button class="close" id="playerClose">×</button></div><div id="playerMount" class="player"></div><p id="playerDescription" class="muted"></p></dialog><script src="config.js"></script><script src="app.js"></script></body></html>
