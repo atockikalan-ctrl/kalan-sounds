@@ -6,7 +6,7 @@ binding = "MEDIA"
 bucket_name = "kalan-media"
 [[d1_databases]]
 binding = "DB"
-database_name = "kalan-media"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_name = "kalan-media-db"
+database_id = "02c97c31-3d52-49f9-9b29-fc97bf66341d"
 [vars]
 R2_BUCKET = "kalan-media"
