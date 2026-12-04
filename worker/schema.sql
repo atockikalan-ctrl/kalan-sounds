@@ -1,0 +1,3 @@
+CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY,object_key TEXT NOT NULL UNIQUE,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',media_type TEXT NOT NULL,content_type TEXT NOT NULL,size INTEGER NOT NULL,visibility TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY,object_key TEXT NOT NULL UNIQUE,title TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',media_type TEXT NOT NULL,content_type TEXT NOT NULL,size INTEGER NOT NULL,visibility TEXT NOT NULL,created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS media_visibility_created ON media(visibility,created_at DESC);

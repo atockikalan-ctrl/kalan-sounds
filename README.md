@@ -1,21 +1,25 @@
-# KALAN-SOUNDS
+# KALAN MEDIA
 
-KALAN-SOUNDS is a browser-based music studio prototype. Each instrument has its own pattern editor, and patterns can be placed on a shared arrangement timeline so instruments can play together.
+Standalone media library replacing the KALAN-SOUNDS frontend. The old studio remains recoverable from Git history.
 
-## Version 1
+## Architecture
+- Cloudflare Pages: frontend
+- Cloudflare Worker: API and signed upload/download URLs
+- Cloudflare R2: media objects
+- Cloudflare D1: metadata
+- Public visitors can browse and play public items. Uploads require the owner's upload token.
 
-- Separate instrument tracks for piano, trumpet, electric guitar, acoustic guitar, bass, drums, violin, flute, and saxophone.
-- Notes / piano-roll editor for pitched instruments.
-- Blocks / step-sequencer editor for rhythm patterns.
-- Shared 16-bar arrangement timeline with 4-bar pattern clips.
-- Playback with tempo, master volume, mute controls, and looping.
-- Save editable projects as JSON files.
-- Responsive layout for desktop and mobile browsers.
+## Setup
+1. Create an R2 bucket named kalan-media and a D1 database named kalan-media in Cloudflare.
+2. Create R2 S3 API credentials with read/write access to this bucket.
+3. Run npm install.
+4. Replace REPLACE_WITH_D1_DATABASE_ID in wrangler.toml with the D1 database ID.
+5. Add Worker secrets with wrangler secret put: R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY and UPLOAD_TOKEN.
+6. Run npm run db:init and npm run deploy:worker.
+7. Set window.KALAN_MEDIA_API to your deployed Worker URL before the frontend loads. The frontend currently uses an empty API URL; see app.js.
 
-## Run it
+## Limits
+This first version sends files directly from the browser to R2 using short-lived signed PUT URLs, avoiding the Worker request-body limit. Single uploads are limited to 5 GB and total library metadata is capped at 10 GiB. Multipart/resumable uploads are not implemented yet.
 
-Open `index.html` in a modern browser. No build step, package installation, or server is required.
-
-## Notes
-
-This is the first playable foundation. The current instrument sounds are synthesized with the Web Audio API rather than recorded instrument samples. WAV rendering, importing saved projects, richer instrument sound libraries, effects, and expanded arrangement tools are planned for later versions.
+## Legacy KALANGAMER uploads
+The old KALANGAMER implementation used Supabase tables media_items and media_shares plus the private Storage bucket kalan-media. Do not delete or modify that bucket or its rows during this project. This initial release does not yet migrate those objects. Preserve old IDs, titles, descriptions, MIME types, owner IDs and visibility when implementing the importer. Friend-only shares must not be converted to public. Verify copied object count and total bytes before any cutover. Keep the old Supabase library available until migration is explicitly verified.
